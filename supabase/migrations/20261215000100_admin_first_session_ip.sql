@@ -30,3 +30,5 @@ $$;
 revoke all on function public.admin_user_session_ips() from public;
 revoke all on function public.admin_user_session_ips() from anon;
 grant execute on function public.admin_user_session_ips() to authenticated;
+
+notify pgrst, 'reload schema';
