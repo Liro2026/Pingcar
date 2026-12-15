@@ -527,6 +527,24 @@ async function showUsers() {
     }
 
     const users = result.users || [];
+
+    // IP-Informationen für die erste gespeicherte Sitzung laden.
+    // Wenn die RPC noch nicht eingerichtet ist, bleibt die bisherige Anzeige aktiv.
+    const sessionIpsByUserId = new Map();
+    const { data: sessionIpRows, error: sessionIpError } = await db.rpc(
+      "admin_user_session_ips"
+    );
+
+    if (sessionIpError) {
+      console.warn("Sitzungs-IP-Adressen konnten nicht geladen werden:", sessionIpError);
+    } else {
+      (sessionIpRows || []).forEach(row => {
+        if (row.user_id && row.ip) {
+          sessionIpsByUserId.set(row.user_id, row.ip);
+        }
+      });
+    }
+
     let rows = "";
     const unconfirmedEmails = new Map();
 
@@ -543,7 +561,7 @@ const countryCode = String(
 ).toUpperCase();
 
 const country = meta.location_country || countryCode || "-";
-const ip = meta.location_ip || "-";
+const ip = sessionIpsByUserId.get(user.id) || meta.location_ip || "-";
 
       const email = user.email || "-";
       if (!user.email_confirmed_at && !user.banned_until && email !== "-") {
@@ -609,7 +627,7 @@ const ip = meta.location_ip || "-";
            <th>Name</th>
            <th>E-Mail</th>
            <th>Country</th>
-           <th>IP-Adresse</th>
+           <th>IP (erste Sitzung)</th>
            <th>Status</th>
            <th>Aktion</th>
           </tr>
